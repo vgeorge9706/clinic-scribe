@@ -22,3 +22,23 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets
+.env
+.env.*
+
+# Patient data: never commit
+*.wav
+*.webm
+*.mp3
+*.m4a
+*.ogg
+*.flac
+*_diarization.json
