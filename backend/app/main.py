@@ -2,7 +2,7 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from app.llm import extract_medical_facts
+from app.medical_history.graph import run_medical_history_workflow
 
 from app.transcription.pipeline import process_audio
 
@@ -79,6 +79,7 @@ async def transcribe_audio(file: UploadFile = File(...)):
     finally:
         await file.close()
 
+
 @app.post("/medical-history/extract")
 def extract_medical_history(request: MedicalHistoryRequest):
 
@@ -89,17 +90,28 @@ def extract_medical_history(request: MedicalHistoryRequest):
         )
 
     try:
-        facts = extract_medical_facts(request.transcript)
+        result = run_medical_history_workflow(
+            request.transcript
+        )
 
         return {
             "status": "success",
-            "facts": facts,
+            "facts": result["facts"],
+            "verified_facts": result["verified_facts"],
+            "flagged_facts": result["flagged_facts"],
+            "verification_errors": result["verification_errors"],
+            "contradictions": result["contradictions"],
+            "contradiction_check_completed": result["contradiction_check_completed"],
+            "classified_facts": result["classified_facts"],
+            "completeness_checks": result["completeness_checks"],
+            "quality_issues": result["quality_issues"],
+            "requires_doctor_review": result["requires_doctor_review"],
         }
 
-    except RuntimeError as error:
-        print(f"Medical history extraction error: {error}")
+    except Exception as error:
+        print(f"Medical history workflow error: {error}")
 
         raise HTTPException(
             status_code=502,
-            detail="Local medical history extraction failed.",
+            detail="Medical history workflow failed.",
         )
